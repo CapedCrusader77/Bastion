@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design system: a crafted security tool, not a demo reel.
+ * Rules: neutral near-black surfaces, hairline borders, mono labels,
+ * white primary actions, semantic colour only for severity/status.
+ * No aurora backgrounds, gradient text, sparkles, beams or glow loops.
+ */
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-ink-950 text-zinc-300 antialiased;
+  }
+
+  /* Scrollbars that match the theme */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0a0a0b;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #27272a;
+    border-radius: 9999px;
+    border: 2px solid #0a0a0b;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3f3f46;
+  }
+
+  :focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgba(96, 165, 250, 0.3);
+    color: #fff;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-lg border border-white/[0.08] bg-ink-900;
+  }
+
+  .panel-hover {
+    @apply transition duration-150 hover:border-white/[0.14];
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium
+      transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-white text-ink-950 hover:bg-slate-200 active:translate-y-px;
+  }
+
+  .btn-ghost {
+    @apply btn border border-white/10 bg-transparent text-zinc-300 hover:border-white/25 hover:text-white;
+  }
+
+  .btn-danger {
+    @apply btn border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20;
+  }
+
+  /* Terminal-style status chip: mono, uppercase, hairline box. */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded border border-white/10 bg-white/[0.03]
+      px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400;
+  }
+
+  /* Uppercase mono section label. */
+  .label {
+    @apply font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-500;
+  }
+
+  .table-row {
+    @apply cursor-pointer border-b border-white/[0.06] transition hover:bg-white/[0.02];
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded bg-white/[0.06];
+  }
+}
+
+/* Static blueprint grid: texture without motion. */
+.bg-grid-layer {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Page entrance — runs once, then done. */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fade-in-up 0.35s ease-out both;
+}

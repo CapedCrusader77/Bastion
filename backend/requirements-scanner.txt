@@ -1,0 +1,14 @@
+# ---------------------------------------------------------------------------
+# OWNER: Person 1 (Security Scanner).
+#
+# This file is EMPTY on purpose and is not installed by the Person 2 setup.
+#
+# The real detection engine (Checkov / Trivy) belongs to the scanner half of the
+# project. Person 2 only consumes its JSON output through the fixed findings
+# contract, so nothing here should ever be needed to run the dashboard.
+#
+# When Person 1 picks a pinned version, add it here, for example:
+#   checkov==3.2.<pinned>
+# ...and install it in the scanner service's own environment, not in the
+# API/dashboard virtualenv.
+# ---------------------------------------------------------------------------
