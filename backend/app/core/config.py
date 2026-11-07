@@ -7,6 +7,7 @@ No secret is ever hardcoded here: API keys default to ``None``.
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -38,8 +39,11 @@ class Settings(BaseSettings):
     API_PREFIX: str = "/api"
 
     # ---------- database ----------
-    # PostgreSQL by default (docker-compose), overridable for any local install.
-    DATABASE_URL: str = "postgresql+psycopg://icsr:icsr_dev_password@localhost:5432/icsr"
+    # In Vercel serverless / ephemeral environments, default to /tmp SQLite.
+    # Otherwise default to local SQLite for zero-config runs, overridable by DATABASE_URL.
+    DATABASE_URL: str = (
+        "sqlite:////tmp/icsr.db" if os.environ.get("VERCEL") else "sqlite:///./icsr.db"
+    )
     DB_ECHO: bool = False
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 10

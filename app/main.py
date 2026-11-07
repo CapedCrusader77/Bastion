@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.api.routes import router, scan_infrastructure_file
+from app.models.response import ScanResponse
 from app.config import get_settings
 from app.core.exceptions import (
     FileValidationError,
