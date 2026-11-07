@@ -14,12 +14,13 @@
 </p>
 
 <p align="center">
-  <strong>Role: Person 1 — Security Scanner & Backend Engineer</strong><br>
-  <em>Secure File Ingestion • HCL/YAML Static Parsing • Sandboxed Checkov Subprocess • Normalized AI Contract</em>
+  <strong>Unified Architecture: Person 1 (Detection & Scanner) + Person 2 (AI Analysis & Dashboard)</strong><br>
+  <em>Secure File Ingestion • HCL/YAML Static Parsing • Sandboxed Checkov Engine • AI Risk Explanations • React Dashboard</em>
 </p>
 
 ---
 
+[Interactive Demo](#-interactive-demo) •
 [Key Capabilities](#-key-capabilities) •
 [Architecture](#-system-architecture) •
 [API Reference](#-api-reference) •
@@ -30,6 +31,15 @@
 
 ---
 
+</div>
+
+<br>
+
+## 🎬 Interactive Demo
+
+<div align="center">
+  <img src="assets/demo.gif" alt="Bastion Security Reviewer Terminal Demo" width="850" style="max-width: 100%; border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.6);" />
+  <p><sub><em>Live terminal workflow: Ingestion of untrusted IaC, AST syntax validation, sandboxed Checkov execution, and automated code remediation diffs.</em></sub></p>
 </div>
 
 <br>
