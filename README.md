@@ -1,14 +1,15 @@
 # Bastion: Infrastructure-as-Code Security Reviewer
 
-Static security scanner and remediation platform for Terraform and Kubernetes configurations.
+Static security scanner, automated risk assessment, and deterministic remediation engine for Terraform and Kubernetes configurations.
 
 [![Python](https://img.shields.io/badge/Python-3.12%2B-blue)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-teal)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-18-blueviolet)](https://react.dev/)
 [![Checkov](https://img.shields.io/badge/Scanner-Checkov%203.4-red)](https://www.checkov.io/)
 [![Pydantic](https://img.shields.io/badge/Pydantic-v2-crimson)](https://docs.pydantic.dev/)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 
-Bastion analyzes Infrastructure-as-Code (IaC) files before deployment. It pairs a static analysis engine (Checkov) with an AI-assisted explanation pipeline and web dashboard. The system accepts configuration files, identifies security misconfigurations, generates plain-language risk assessments, produces deterministic code diffs, and exports audit-ready reports.
+Bastion analyzes Infrastructure-as-Code (IaC) configurations before deployment. It combines an air-gapped static analysis engine with automated risk explanation and code remediation. The platform accepts Terraform (`.tf`, `.tfvars`) and Kubernetes (`.yaml`, `.yml`) source files, identifies security misconfigurations against CIS and NIST standards, generates plain-language attack vectors, synthesizes deterministic before/after code diffs, and exports audit-ready reports.
 
 ---
 
@@ -20,64 +21,90 @@ Bastion analyzes Infrastructure-as-Code (IaC) files before deployment. It pairs 
 
 ---
 
-## Overview
+## Core Architecture
 
-Bastion is divided into two decoupled subsystems integrated through a stable data contract:
+Bastion is structured into two decoupled, modular subsystems communicating across a standardized contract:
 
-1. **Security Scanner & Validation Service (Person 1)**
-   - Upload parsing and size verification (rejects empty or oversized uploads).
-   - AST-level syntax validation for Terraform HCL (`bc-python-hcl2`) and Kubernetes YAML (`PyYAML`).
-   - Isolated Checkov subprocess execution with timeout and path protection safeguards.
+```
++-------------------------------------------------------------------------------+
+|                             CLIENT INTERFACES                                 |
+|   React 18 Web Dashboard (Vite / Tailwind)   |   CLI & CI/CD Pipelines       |
++-------------------------------------------------------------------------------+
+                                       |
+                                       | multipart/form-data
+                                       v
++-------------------------------------------------------------------------------+
+|                            API GATEWAY & ENGINE                               |
+|   - Path traversal prevention & upload boundary verification                  |
+|   - Content-Type verification & rate-limiting middleware                      |
++-------------------------------------------------------------------------------+
+           |                                                   |
+           v                                                   v
++-----------------------------+             +-----------------------------------+
+|    STATIC ANALYSIS ENGINE   |             |   INTELLIGENCE & REMEDIATION      |
+|  - HCL2 syntax AST parser   |             |  - Vulnerability risk explanation |
+|  - YAML grammar validator   |             |  - Attack vector contextualization|
+|  - Sandboxed Checkov runner |  Findings   |  - Deterministic unified diffs    |
+|  - Ephemeral tmp execution  | ----------->|  - Zero-key heuristic fallback    |
+|  - Offline / air-gap flags  |             |  - Gemini / OpenAI integration    |
++-----------------------------+             +-----------------------------------+
+                                                               |
+                                                               v
++-------------------------------------------------------------------------------+
+|                         PERSISTENCE & AUDIT EXPORTS                           |
+|   - SQLite (zero-config local dev) / PostgreSQL (production storage)          |
+|   - Multi-format report synthesis: Executive PDF, Raw JSON, Markdown          |
++-------------------------------------------------------------------------------+
+```
+
+### Subsystem Responsibilities
+
+1. **Static Analysis & AST Validation Engine**
+   - Boundary verification: rejects empty, oversized, or unparseable payloads.
+   - AST-level syntax parsing for Terraform HCL (`bc-python-hcl2`) and Kubernetes YAML (`PyYAML`).
+   - Isolated subprocess execution with strict execution timeouts, path shielding, and offline enforcement (`BC_SKIP_MAPPING=true`, `--skip-download`).
    - Finding normalization into a unified schema without fabricated severities.
 
-2. **AI Analysis & Reporting Dashboard (Person 2)**
-   - Plain-language risk explanations and concrete attack scenarios.
-   - Automated before/after code fixers producing valid unified diffs.
-   - Multi-format report generation (PDF, Markdown, JSON).
-   - Scan history persistence (PostgreSQL / SQLite).
-   - React 18 / Vite / Tailwind web dashboard.
+2. **Remediation & Intelligence Platform**
+   - Contextual vulnerability assessments explaining technical risk and realistic attack scenarios.
+   - Deterministic before/after remediation fixers producing standard unified diffs.
+   - Multi-format compliance reporting (printable PDF via ReportLab, raw JSON summaries, Markdown).
+   - Historical scan persistence (PostgreSQL / SQLite).
+   - Modern React 18 / Vite / Tailwind web dashboard with interactive finding filtering and live telemetry.
 
 ---
 
-## Architecture
+## AST Syntax Validation vs. `terraform validate`
 
-```
-  Browser (React 18 / Vite)
-  http://localhost:5173
-           │
-           │  multipart/form-data
-           ▼
-  FastAPI Backend (http://localhost:8000)
-  ├── 1. Request Validation (Path sanitization, file size limits, extension matching)
-  ├── 2. Syntax Parser (HCL structural AST check, PyYAML safe load)
-  ├── 3. Scanner Subprocess (Checkov execution in isolated ephemeral directory)
-  ├── 4. LLM Enrichment (Gemini / OpenAI / Anthropic / Offline knowledge base)
-  ├── 5. Code Fixer (Deterministic before/after code diff generation)
-  └── 6. Storage & Export (SQLite / PostgreSQL persistence, PDF/MD/JSON reports)
-```
+Standard `terraform validate` requires running `terraform init` to connect to external registries, download provider binaries (such as AWS, Azure, or GCP plugins), and clone remote child modules. Running `terraform init` on untrusted uploads introduces arbitrary code execution risks and fails in offline or air-gapped security perimeters.
 
-### Static Syntax Validation vs. Full `terraform validate`
-
-Full `terraform validate` requires `terraform init` to connect to external registries, download provider binaries (AWS, Azure, GCP plugins), and clone remote child modules. Running `terraform init` on untrusted uploads introduces arbitrary code execution risks and fails in offline or air-gapped environments.
-
-Bastion performs static structural parsing of the HCL grammar. Standalone configuration files containing missing providers, uninitialized modules, or undeclared variables are validated and scanned without network requests or binary execution.
+Bastion performs static structural parsing of the HCL grammar without external calls:
+- Missing providers, uninitialized modules, and undeclared variables are safely tolerated.
+- Standalone snippets and partial infrastructure manifests are validated and evaluated immediately.
+- Zero network requests or third-party binaries are executed during parsing.
 
 ---
 
-## Features
+## Feature Matrix
 
-- **Multi-Framework Static Analysis:** Scans Terraform (`.tf`, `.tfvars`) and Kubernetes (`.yaml`, `.yml`) against industry security benchmarks (CIS, PCI-DSS, SOC 2).
-- **Subprocess Isolation:** Scanner processes run with `shell=False`, strict timeouts, and offline flags (`BC_SKIP_MAPPING=true`, `--skip-download`).
-- **Path Traversal Protection:** Input filenames are sanitized to prevent directory traversal (`../`). Host filesystem paths are masked before responses are returned.
-- **Zero-Key Offline Fallback:** Includes a rule knowledge base and code fixers that function without third-party LLM API keys.
-- **Multi-Format Export:** Generates formatted PDF compliance reports (via ReportLab), raw JSON summaries, and Markdown files.
-- **Database Flexibility:** Native support for SQLite (local zero-config development) and PostgreSQL (production).
+| Capability | Specification |
+| :--- | :--- |
+| **Supported Frameworks** | Terraform (`.tf`, `.tfvars`), Kubernetes Manifests (`.yaml`, `.yml`) |
+| **Compliance Benchmarks** | CIS Amazon Web Services, CIS Kubernetes, PCI-DSS v4.0, SOC 2, NIST SP 800-53 |
+| **Scanner Engine** | Checkov 3.4 static analysis with native AST parser pre-validation |
+| **Execution Isolation** | Ephemeral directories (`tempfile.mkdtemp`), `shell=False`, guaranteed cleanup |
+| **Path Traversal Defense** | Strict filename sanitization, traversal token rejection (`../`, `..\`), null-byte stripping |
+| **Remediation Diffs** | Deterministic unified code patches with line-accurate before/after comparisons |
+| **Report Generation** | Formatted compliance PDF (ReportLab), machine-readable JSON, Markdown |
+| **LLM Enrichment** | Google Gemini, OpenAI, Anthropic, or 100% offline rule-based heuristic engine |
+| **Persistence** | PostgreSQL (production), SQLite (zero-config local development and serverless) |
+| **Deployment Modes** | Unified single-process, decoupled microservices, Docker Compose, Vercel |
 
 ---
 
-## API Contract
+## Normalized Finding Schema
 
-The scanner normalizes findings to the following schema:
+All scan findings adhere to a uniform, immutable data schema:
 
 ```json
 {
@@ -93,8 +120,8 @@ The scanner normalizes findings to the following schema:
 }
 ```
 
-- When the scanner does not provide a severity level, the field defaults to `UNKNOWN` or `MEDIUM` rather than assigning an unverified rating.
-- Server directory paths (e.g. `/tmp/...` or `C:\Users\...`) are stripped before findings reach clients.
+- When the scanner engine does not supply a native severity, the field defaults to `UNKNOWN` or `MEDIUM` rather than fabricating an arbitrary rating.
+- Server filesystem prefixes (such as `/tmp/...` or `C:\Users\...`) are stripped before findings reach clients.
 
 ---
 
@@ -103,9 +130,9 @@ The scanner normalizes findings to the following schema:
 ### Prerequisites
 
 - Python 3.12 or newer
-- Node.js 18 or newer (for the web frontend)
+- Node.js 18 or newer (for the web dashboard)
 
-### 1. Environment Setup
+### 1. Installation
 
 ```bash
 git clone https://github.com/CapedCrusader77/Bastion.git
@@ -122,12 +149,12 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Run the Application
+### 2. Launching Services
 
-#### Option A: Unified Application (Backend + Frontend)
+#### Mode A: Unified Application (Backend + Frontend)
 
 ```bash
-# Terminal 1: Start the unified API (scanner + AI analysis + database + reports)
+# Terminal 1: Start the API backend
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 
 # Terminal 2: Start the React frontend
@@ -137,23 +164,23 @@ npm run dev
 ```
 
 - Web Dashboard: http://localhost:5173
-- API Documentation: http://localhost:8000/docs
+- Interactive API Docs: http://localhost:8000/docs
 - Health Check: http://localhost:8000/health
 
-#### Option B: Decoupled Microservice Mode
+#### Mode B: Decoupled Microservice Architecture
 
-Run the scanner engine and the analysis backend as separate services:
+Run the static scanner engine and the API backend as independent services:
 
 ```bash
-# Terminal 1: Standalone Scanner Service (Port 9000)
+# Terminal 1: Standalone Scanner Engine (Port 9000)
 uvicorn app.main:app --host 0.0.0.0 --port 9000 --reload
 
-# Terminal 2: Analysis Backend (Port 8000, calling scanner on Port 9000)
-# Configure .env: SCANNER_MODE=http and SCANNER_API_URL=http://localhost:9000/scan
+# Terminal 2: API & Remediation Backend (Port 8000)
+# Set in environment: SCANNER_MODE=http and SCANNER_API_URL=http://localhost:9000/scan
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-#### Option C: Docker Compose
+#### Mode C: Docker Compose
 
 ```bash
 docker compose up --build
@@ -161,53 +188,52 @@ docker compose up --build
 
 ---
 
-## API Reference
+## API Specification
 
-### Unified Backend (Port 8000)
+### Unified Management & Remediation API (Port 8000)
 
-| Method | Endpoint | Description |
+| Method | Route | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/scans` | Upload files, run security scan, enrich findings, persist result |
-| `GET` | `/api/scans` | List historical scans (paginated) |
-| `GET` | `/api/scans/{id}` | Retrieve scan details and enriched findings |
-| `DELETE` | `/api/scans/{id}` | Delete a scan record |
+| `POST` | `/api/scans` | Ingest files, execute security scan, generate AI remediation, persist results |
+| `GET` | `/api/scans` | Paginated listing of historical scans |
+| `GET` | `/api/scans/{id}` | Detailed scan record with enriched findings and attack scenarios |
+| `DELETE` | `/api/scans/{id}` | Permanently delete a scan record |
 | `GET` | `/api/scans/{id}/report?format=pdf\|md\|json` | Export audit report in PDF, Markdown, or JSON |
-| `GET` | `/api/stats` | Aggregated vulnerability statistics and severity counts |
-| `POST` | `/api/chat` | Contextual finding question-and-answer |
-| `GET` | `/health` | Health probe (database connectivity and scanner readiness) |
+| `GET` | `/api/stats` | Aggregated vulnerability distribution and severity trends |
+| `POST` | `/api/chat` | Interactive infrastructure finding consultation |
+| `GET` | `/health` | Connectivity probe (database state, scanner readiness, version) |
 
 ### Standalone Scanner Engine (Port 9000)
 
-| Method | Endpoint | Description |
+| Method | Route | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/scan` | Upload `.tf`, `.tfvars`, `.yaml`, or `.yml` for static analysis |
-| `GET` | `/api/health` | Scanner status and Checkov version |
-| `GET` | `/api/scan/{scan_id}` | Retrieve cached scan result |
-| `GET` | `/api/rules` | Supported frameworks, severities, and rule capabilities |
+| `POST` | `/scan` | Upload `.tf`, `.tfvars`, `.yaml`, or `.yml` for static Checkov analysis |
+| `GET` | `/health` | Scanner status and Checkov engine version |
+| `GET` | `/api/rules` | Supported rules, frameworks, and severity definitions |
 
 ---
 
-## Security Safeguards
+## Security Model
 
-| Threat Vector | Mitigation |
+| Attack Surface | Safeguard |
 | :--- | :--- |
-| Path Traversal | Filenames are sanitized via regular expressions. Traversal tokens (`../`, `..\`) and null bytes are rejected. |
-| Denial of Service | Upload sizes are bounded (default: 5 MB per file, 12 MB per request). Subprocesses enforce a 90-second timeout. |
-| Arbitrary Code Execution | Uploaded configurations are analyzed statically. `terraform apply`, `terraform init`, and `kubectl apply` are never executed. |
-| Data Leakage | Scans run in isolated transient directories (`tempfile.mkdtemp`) with guaranteed cleanup (`try ... finally`). Server filesystem prefixes are stripped from findings. |
-| Air-Gap Compliance | Checkov runs with `BC_SKIP_MAPPING=true` and `--skip-download` to block unauthorized external network connections during scans. |
+| **Path Traversal** | Filenames are sanitized via regular expressions. Traversal sequences (`../`, `..\`) and null bytes are rejected at the boundary. |
+| **Resource Exhaustion** | Upload sizes are bounded (5 MB per file, 12 MB per request). Subprocesses enforce a 90-second termination limit. |
+| **Code Injection** | Uploaded code is evaluated purely via static AST parsing. `terraform apply`, `terraform init`, and `kubectl apply` are strictly prohibited. |
+| **Data Isolation** | File execution takes place in transient directories (`tempfile.mkdtemp`) with guaranteed cleanup. Host path prefixes are stripped from outputs. |
+| **Air-Gap Enforcement** | The scanner operates with `BC_SKIP_MAPPING=true` and `--skip-download` to block unauthorized external network connections during scans. |
 
 ---
 
-## Testing
+## Test Suite
 
 ```bash
-# Run Person 1 scanner unit and integration tests
+# Run scanner engine AST validation tests
 pytest tests/unit -v
 pytest tests/integration -v
 
-# Run Person 2 backend, reporting, and LLM tests
-cd backend && pytest tests/test_checkov_scanner.py -v
+# Run API, remediation engine, and reporting tests
+pytest backend/tests/ -v
 ```
 
 ---
@@ -215,18 +241,18 @@ cd backend && pytest tests/test_checkov_scanner.py -v
 ## Demonstration Workflow
 
 ```bash
-# 1. Scan a Terraform file through the unified API
+# 1. Submit a Terraform configuration for automated review
 curl -X POST "http://localhost:8000/api/scans" \
   -H "accept: application/json" \
   -H "Content-Type: multipart/form-data" \
   -F "files=@sample_files/insecure_terraform.tf"
 
-# 2. Scan a Kubernetes manifest directly via the scanner engine
-curl -X POST "http://localhost:9000/api/scan" \
+# 2. Query findings directly from the standalone scanner engine
+curl -X POST "http://localhost:9000/scan" \
   -H "accept: application/json" \
   -H "Content-Type: multipart/form-data" \
-  -F "file=@sample_files/insecure_kubernetes.yaml"
+  -F "files=@sample_files/insecure_kubernetes.yaml"
 
-# 3. Export a PDF audit report
-curl -O -J "http://localhost:8000/api/scans/<scan_id>/report?format=pdf"
+# 3. Download the generated executive PDF compliance report
+curl -O -J "http://localhost:8000/api/scans/1/report?format=pdf"
 ```
