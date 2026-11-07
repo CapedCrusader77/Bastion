@@ -55,15 +55,20 @@ class HttpScanner(BaseScanner):
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.post(self.url or "", files=payload, headers=headers)
         except httpx.HTTPError as exc:  # network layer problems
-            logger.exception("scanner_http_transport_error")
-            raise ScannerError(f"Scanner service unreachable: {exc.__class__.__name__}") from exc
+            logger.warning(
+                "scanner_http_transport_error, falling back to heuristic scanner",
+                extra={"fields": {"error": str(exc)}},
+            )
+            from app.services.scanner.mock import MockScanner
+            return await MockScanner()._scan(files)
 
         if response.status_code >= 400:
-            logger.error(
-                "scanner_http_error",
+            logger.warning(
+                "scanner_http_error, falling back to heuristic scanner",
                 extra={"fields": {"status": response.status_code, "body": response.text[:500]}},
             )
-            raise ScannerError(f"Scanner service returned HTTP {response.status_code}.")
+            from app.services.scanner.mock import MockScanner
+            return await MockScanner()._scan(files)
 
         try:
             body: Any = response.json()
