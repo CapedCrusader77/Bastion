@@ -8,6 +8,8 @@ Static security scanner and remediation platform for Terraform and Kubernetes co
 [![Pydantic](https://img.shields.io/badge/Pydantic-v2-crimson)](https://docs.pydantic.dev/)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 
+![Bastion Cyber Reconnaissance Engine](assets/cyber-radar.gif)
+
 Bastion analyzes Infrastructure-as-Code (IaC) files before deployment. It pairs a static analysis engine (Checkov) with an AI-assisted explanation pipeline and web dashboard. The system accepts configuration files, identifies security misconfigurations, generates plain-language risk assessments, produces deterministic code diffs, and exports audit-ready reports.
 
 ---
