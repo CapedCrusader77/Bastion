@@ -12,11 +12,19 @@ Bastion analyzes Infrastructure-as-Code (IaC) files before deployment. It pairs 
 
 ---
 
-## Demo
+## Platform Demos
+
+### Web Dashboard & AI Remediation
+
+![Bastion Web Dashboard](assets/dashboard.gif)
+
+*Interactive findings inspection, plain-language risk analysis, and automated code diff generation.*
+
+### Scanner Engine & CLI Execution
 
 ![Bastion Terminal Workflow](assets/demo.gif)
 
-*Static syntax validation, Checkov scan execution, and automated remediation diff generation.*
+*Static AST syntax validation, sandboxed Checkov execution, and automated report export.*
 
 ---
 
