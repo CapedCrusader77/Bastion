@@ -46,8 +46,12 @@ def normalize_checkov_finding(raw_check: Dict[str, Any], fallback_filename: str)
     # Line extraction from [start_line, end_line]
     line_range = raw_check.get("file_line_range")
     line = None
+    line_start = 1
+    line_end = 1
     if isinstance(line_range, (list, tuple)) and len(line_range) > 0 and isinstance(line_range[0], int):
         line = line_range[0]
+        line_start = line
+        line_end = line_range[1] if len(line_range) >= 2 and isinstance(line_range[1], int) else line
 
     # Target resource
     resource = raw_check.get("resource")
@@ -63,6 +67,9 @@ def normalize_checkov_finding(raw_check: Dict[str, Any], fallback_filename: str)
     else:
         check_result = str(result_meta) if result_meta else "FAILED"
 
+    # Framework detection for file_type
+    file_type = "terraform" if fallback_filename.endswith((".tf", ".tfvars")) else "kubernetes"
+
     return Finding(
         rule_id=rule_id,
         severity=severity,
@@ -74,6 +81,11 @@ def normalize_checkov_finding(raw_check: Dict[str, Any], fallback_filename: str)
         check_result=check_result,
         scanner="checkov",
         original_finding=raw_check,
+        file_name=clean_file,
+        line_start=line_start,
+        line_end=line_end,
+        code_snippet="",
+        file_type=file_type,
     )
 
 

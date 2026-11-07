@@ -79,7 +79,7 @@ class CheckovScannerEngine:
             "-m",
             "checkov.main",
             "-f",
-            str(file_path),
+            file_path.name,
             "--framework",
             framework,
             "-o",
@@ -102,6 +102,7 @@ class CheckovScannerEngine:
                 cmd=cmd,
                 env=env,
                 timeout_seconds=timeout_seconds,
+                cwd=str(file_path.parent),
             )
 
             stdout_str = result.stdout.strip()
@@ -143,6 +144,7 @@ class CheckovScannerEngine:
         cmd: list,
         env: dict,
         timeout_seconds: int,
+        cwd: str | None = None,
     ) -> subprocess.CompletedProcess:
         """Run subprocess synchronously in a thread with timeout."""
         return subprocess.run(
@@ -151,6 +153,7 @@ class CheckovScannerEngine:
             text=True,
             env=env,
             timeout=timeout_seconds,
+            cwd=cwd,
             shell=False,
         )
 

@@ -275,9 +275,11 @@ This standardized schema serves as the **contract between Person 1 and Person 2*
 
 ---
 
-## 🚀 Quickstart Guide
+## 🚀 Quickstart Guide: Running the Unified System
 
-### 1. Clone & Set Up Virtual Environment
+Bastion unites **Person 1's Checkov Security Scanner** and **Person 2's AI-Powered Dashboard & Reporting** into a single cohesive system.
+
+### 1. Set Up Environment & Dependencies
 
 ```bash
 # Clone the repository
@@ -293,20 +295,50 @@ python -m venv venv
 # Linux / macOS:
 source venv/bin/activate
 
-# Install dependencies
+# Install all combined dependencies
 pip install -r requirements.txt
 ```
 
-### 2. Launch the Application
+### 2. Choose Your Execution Mode
+
+#### Option A: Unified Full-Stack Application (Recommended)
+Runs the unified backend with in-process Checkov scanning, SQLite persistence, and offline AI explanation fallback:
 
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+# Terminal 1: Start Unified API (Checkov + AI + DB + Reports)
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# Terminal 2: Start React Frontend Dashboard
+cd frontend
+npm install
+npm run dev
 ```
 
-Server endpoints will be available at:
-- **API Root:** `http://localhost:8000`
-- **Swagger Documentation:** `http://localhost:8000/docs`
-- **Health Check:** `http://localhost:8000/api/health`
+- **Frontend Dashboard:** [http://localhost:5173](http://localhost:5173)
+- **API Documentation (Swagger):** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Health Check:** [http://localhost:8000/health](http://localhost:8000/health)
+
+#### Option B: Decoupled Microservice Mode
+Run Person 1's scanner service and Person 2's backend as independent microservices:
+
+```bash
+# Terminal 1: Person 1 Scanner Engine (Port 9000)
+uvicorn app.main:app --host 0.0.0.0 --port 9000 --reload
+
+# Terminal 2: Person 2 Analysis & Reporting (Port 8000, calling port 9000)
+# (In .env: SCANNER_MODE=http and SCANNER_API_URL=http://localhost:9000/scan)
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# Terminal 3: React Dashboard
+cd frontend && npm run dev
+```
+
+#### Option C: Docker Compose
+Launch everything (PostgreSQL database, unified backend, and frontend) with one command:
+
+```bash
+docker compose up --build
+```
 
 ---
 
@@ -315,49 +347,45 @@ Server endpoints will be available at:
 Bastion includes unit tests (with mocked scanners for lightning-fast feedback) and integration tests (invoking the actual Checkov scanner engine).
 
 ```bash
-# Run all unit tests
+# Run Person 1 Scanner tests (unit and Checkov integration)
 pytest tests/unit -v
-
-# Run Checkov integration tests
 pytest tests/integration -v
 
-# Run the complete test suite
-pytest
+# Run Person 2 Backend & LLM integration tests
+cd backend && pytest tests/test_checkov_scanner.py -v
 ```
 
 ---
 
 ## 💻 Demonstration Workflow
 
-### Scan a Vulnerable Terraform S3 Configuration
-
+### 1. Upload & Scan via Unified API
 ```bash
-curl -X POST "http://localhost:8000/api/scan" \
+curl -X POST "http://localhost:8000/api/scans" \
   -H "accept: application/json" \
   -H "Content-Type: multipart/form-data" \
-  -F "file=@tests/fixtures/terraform/vulnerable.tf"
+  -F "files=@sample_files/insecure_terraform.tf"
 ```
 
-### Scan a Vulnerable Kubernetes Deployment
-
+### 2. Upload via Standalone Person 1 Scanner
 ```bash
-curl -X POST "http://localhost:8000/api/scan" \
+curl -X POST "http://localhost:9000/api/scan" \
   -H "accept: application/json" \
   -H "Content-Type: multipart/form-data" \
-  -F "file=@tests/fixtures/kubernetes/vulnerable.yaml"
+  -F "file=@sample_files/insecure_terraform.tf"
 ```
 
-### Filter for High-Severity Findings Only
-
+### 3. Download Formatted Report (PDF / Markdown / JSON)
 ```bash
-curl -X POST "http://localhost:8000/api/scan?severity_threshold=HIGH" \
-  -H "accept: application/json" \
-  -H "Content-Type: multipart/form-data" \
-  -F "file=@tests/fixtures/terraform/vulnerable.tf"
+# PDF Security Report
+curl -O -J "http://localhost:8000/api/scans/<scan_id>/report?format=pdf"
+
+# Markdown Summary
+curl -O -J "http://localhost:8000/api/scans/<scan_id>/report?format=md"
 ```
 
 ---
 
 <div align="center">
-  <sub>Built with ❤️ by Person 1 for the Infrastructure-as-Code Security Reviewer project.</sub>
+  <sub>Bastion — Built collaboratively by Person 1 (Security Scanner Engine) & Person 2 (AI Analysis & Dashboard).</sub>
 </div>

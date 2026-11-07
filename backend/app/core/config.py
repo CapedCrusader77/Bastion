@@ -58,10 +58,10 @@ class Settings(BaseSettings):
     RATE_LIMIT_SCANS_PER_MINUTE: int = 30
 
     # ---------- scanner ----------
-    SCANNER_MODE: Literal["mock", "http"] = "mock"
+    SCANNER_MODE: Literal["checkov", "mock", "http"] = "mock"
     SCANNER_API_URL: str | None = None
     SCANNER_API_TOKEN: str | None = None
-    SCANNER_TIMEOUT_SECONDS: float = 30.0
+    SCANNER_TIMEOUT_SECONDS: float = 90.0
 
     # ---------- LLM ----------
     # provider: "none" disables network calls and uses the rule-based fallback.

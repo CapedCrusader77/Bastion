@@ -28,6 +28,11 @@ wheels/
 .coverage
 htmlcov/
 
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
 # Environment
 .env
 .venv
@@ -41,4 +46,4 @@ htmlcov/
 # Temporary scan files
 iac_scan_*
 iac_run_*
-
+bastion_checkov_*

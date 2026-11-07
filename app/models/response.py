@@ -30,6 +30,12 @@ class Finding(BaseModel):
         default=None,
         description="Preserved raw scanner finding for Person 2's AI module to generate rich remediation advice"
     )
+    # Fields for full interoperability with Person 2's ScannerFinding contract
+    file_name: Optional[str] = Field(default=None, description="Alias for file matching Person 2 schema")
+    line_start: Optional[int] = Field(default=None, description="Start line matching Person 2 schema")
+    line_end: Optional[int] = Field(default=None, description="End line matching Person 2 schema")
+    code_snippet: Optional[str] = Field(default="", description="Code snippet matching Person 2 schema")
+    file_type: Optional[str] = Field(default=None, description="Framework/file type matching Person 2 schema")
 
 
 class ScanResponse(BaseModel):

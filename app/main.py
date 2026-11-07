@@ -4,7 +4,7 @@ import logging
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from app.api.routes import router
+from app.api.routes import router, scan_infrastructure_file
 from app.config import get_settings
 from app.core.exceptions import (
     FileValidationError,
@@ -46,6 +46,7 @@ app.add_middleware(
 
 # Include the API router
 app.include_router(router)
+app.add_api_route("/scan", scan_infrastructure_file, methods=["POST"], response_model=ScanResponse, include_in_schema=False)
 
 
 # Global Exception Handlers

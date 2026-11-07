@@ -100,6 +100,17 @@ def create_app() -> FastAPI:
     application.include_router(stats.router, prefix=settings.API_PREFIX)
     application.include_router(chat.router, prefix=settings.API_PREFIX)
 
+    @application.on_event("startup")
+    def on_startup() -> None:
+        """Ensure database tables exist on startup."""
+        try:
+            from app.models.base import Base
+            from app.db import engine
+            Base.metadata.create_all(bind=engine)
+            logger.info("database_tables_verified")
+        except Exception as exc:
+            logger.warning("database_tables_init_skipped", extra={"fields": {"error": str(exc)}})
+
     @application.get("/health", response_model=HealthResponse, tags=["meta"])
     def health() -> HealthResponse | JSONResponse:
         db_ok = check_database()

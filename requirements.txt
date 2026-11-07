@@ -1,11 +1,26 @@
+# Unified Infrastructure-as-Code Security Reviewer (Person 1 + Person 2)
+
+# Core API & ASGI
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
 pydantic>=2.9.0
 pydantic-settings>=2.6.0
 python-multipart>=0.0.12
+
+# Person 1: Security Scanner & Syntax Engines
+checkov>=3.2.0
+bc-python-hcl2>=0.4.3
 pyyaml>=6.0.2
+
+# Person 2: Persistence, Reporting, and LLM Analysis
+SQLAlchemy>=2.0.0
+alembic>=1.13.0
+reportlab>=4.0.0
+psycopg[binary]>=3.1.0
+
+# HTTP & Async Client
+httpx>=0.27.2
+
+# Test Suite
 pytest>=8.3.0
 pytest-asyncio>=0.24.0
-httpx>=0.27.2
-checkov>=3.2.0
-

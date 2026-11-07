@@ -26,10 +26,11 @@ scanner_engine = CheckovScannerEngine()
     response_model=ScanResponse,
     status_code=status.HTTP_200_OK,
     summary="Scan Infrastructure File",
-    description="Upload a Terraform (.tf, .tfvars) or Kubernetes (.yaml, .yml) file for static security analysis.",
+    description="Upload one or more Terraform (.tf, .tfvars) or Kubernetes (.yaml, .yml) files for static security analysis.",
 )
 async def scan_infrastructure_file(
-    file: UploadFile = File(..., description="Uploaded Terraform or Kubernetes configuration file"),
+    file: Optional[UploadFile] = File(default=None, description="Single uploaded Terraform or Kubernetes file"),
+    files: Optional[list[UploadFile]] = File(default=None, description="Multi-file upload (used by Person 2 HttpScanner)"),
     framework: FrameworkType = Query(
         default=FrameworkType.AUTO,
         description="Target framework or 'auto' to infer from file extension",
@@ -43,72 +44,110 @@ async def scan_infrastructure_file(
         description="Include checks that passed in the results",
     ),
 ) -> ScanResponse:
-    """Accepts an uploaded file, validates syntax and security constraints, runs Checkov, and returns normalized findings."""
+    """Accepts uploaded file(s), validates syntax and security constraints, runs Checkov, and returns normalized findings."""
     settings = get_settings()
 
-    # 1. Read at most the configured limit plus one byte. This rejects oversized
-    # uploads without buffering an arbitrarily large request in application memory.
-    try:
-        content_bytes = await file.read(settings.max_upload_size_bytes + 1)
-    except Exception as exc:
+    target_files: list[UploadFile] = []
+    if files:
+        target_files.extend(files)
+    if file:
+        target_files.append(file)
+
+    if not target_files:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Failed to read uploaded file payload: {str(exc)}",
+            detail="No files uploaded. Provide 'file' or 'files' multipart payload.",
         )
 
-    # 2. Validate file extension, size, UTF-8 encoding, and syntax (HCL / YAML)
-    try:
-        clean_name, detected_framework, decoded_content = validate_file_content(
-            content_bytes=content_bytes,
-            raw_filename=file.filename or "unknown_file",
-            requested_framework=framework,
-            settings=settings,
-        )
-    except FileValidationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=exc.message,
-        )
-    except UnsupportedFrameworkError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=exc.message,
+    all_findings = []
+    all_errors = []
+    primary_scan_id = ""
+    primary_filename = target_files[0].filename or "scan"
+    primary_framework = "terraform"
+
+    for uploaded_file in target_files:
+        try:
+            content_bytes = await uploaded_file.read(settings.max_upload_size_bytes + 1)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Failed to read uploaded file payload for '{uploaded_file.filename}': {str(exc)}",
+            )
+
+        try:
+            clean_name, detected_framework, decoded_content = validate_file_content(
+                content_bytes=content_bytes,
+                raw_filename=uploaded_file.filename or "unknown_file",
+                requested_framework=framework,
+                settings=settings,
+            )
+        except (FileValidationError, UnsupportedFrameworkError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=exc.message,
+            )
+
+        options = ScanOptions(
+            framework=FrameworkType(detected_framework),
+            severity_threshold=severity_threshold,
+            include_passed=include_passed,
         )
 
-    # 3. Execute scanner with safety and timeout controls
-    options = ScanOptions(
-        framework=FrameworkType(detected_framework),
-        severity_threshold=severity_threshold,
-        include_passed=include_passed,
+        try:
+            result = await scanner_engine.scan_file_content(
+                content=decoded_content,
+                filename=clean_name,
+                framework=detected_framework,
+                options=options,
+            )
+            if not primary_scan_id:
+                primary_scan_id = result.scan_id
+                primary_framework = detected_framework
+            all_findings.extend(result.findings)
+            all_errors.extend(result.errors)
+        except ScanTimeoutError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                detail=str(exc),
+            )
+        except ScannerExecutionError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Scanner execution failed. Please retry or contact the service operator.",
+            )
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Scanning failed due to an internal error.",
+            )
+
+    # Calculate aggregate summary
+    critical_c = sum(1 for f in all_findings if f.severity == "CRITICAL" and f.check_result == "FAILED")
+    high_c = sum(1 for f in all_findings if f.severity == "HIGH" and f.check_result == "FAILED")
+    medium_c = sum(1 for f in all_findings if f.severity == "MEDIUM" and f.check_result == "FAILED")
+    low_c = sum(1 for f in all_findings if f.severity == "LOW" and f.check_result == "FAILED")
+    unknown_c = sum(1 for f in all_findings if f.severity == "UNKNOWN" and f.check_result == "FAILED")
+    total_c = sum(1 for f in all_findings if f.check_result == "FAILED")
+
+    combined_response = ScanResponse(
+        scan_id=primary_scan_id or "scan_combined",
+        filename=primary_filename if len(target_files) == 1 else f"{primary_filename} +{len(target_files)-1} more",
+        framework=primary_framework,
+        status="completed",
+        summary=ScanSummary(
+            total_findings=total_c,
+            critical=critical_c,
+            high=high_c,
+            medium=medium_c,
+            low=low_c,
+            unknown=unknown_c,
+        ),
+        findings=all_findings,
+        errors=all_errors,
     )
 
-    try:
-        result = await scanner_engine.scan_file_content(
-            content=decoded_content,
-            filename=clean_name,
-            framework=detected_framework,
-            options=options,
-        )
-    except ScanTimeoutError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
-            detail=str(exc),
-        )
-    except ScannerExecutionError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Scanner execution failed. Please retry or contact the service operator.",
-        )
-    except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Scanning failed due to an internal error.",
-        )
-
-    # 4. Save to history repository
-    scan_storage.save_scan(result)
-
-    return result
+    scan_storage.save_scan(combined_response)
+    return combined_response
 
 
 @router.get(
