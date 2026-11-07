@@ -44,5 +44,12 @@ def _build(scanner_mode: str) -> BaseScanner:
 
 
 def get_scanner() -> BaseScanner:
-    """Return the scanner selected by ``SCANNER_MODE`` (cached per mode)."""
-    return _build(settings.SCANNER_MODE)
+    """Return the scanner selected by ``SCANNER_MODE`` (cached per mode).
+
+    Automatically switches to ``http`` if a bound internal scanner URL is detected
+    and no explicit non-mock mode was configured.
+    """
+    mode = settings.SCANNER_MODE
+    if mode == "mock" and settings.resolved_scanner_url:
+        mode = "http"
+    return _build(mode)

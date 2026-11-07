@@ -33,12 +33,12 @@ class HttpScanner(BaseScanner):
     ) -> None:
         # ``None`` means "use the configured value"; an explicitly empty string is a
         # programming error and fails fast instead of silently hitting the default.
-        self.url = settings.SCANNER_API_URL if url is None else url
+        self.url = settings.resolved_scanner_url if url is None else url
         self.token = settings.SCANNER_API_TOKEN if token is None else token
         self.timeout = settings.SCANNER_TIMEOUT_SECONDS if timeout is None else timeout
         if not (self.url or "").strip():
             raise ScannerError(
-                "SCANNER_MODE=http but no scanner URL is configured (SCANNER_API_URL).",
+                "SCANNER_MODE=http but neither SCANNER_API_URL nor bound SCANNER_SERVICE_URL is configured.",
                 code="SCANNER_MISCONFIGURED",
             )
 

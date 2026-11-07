@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     # ---------- scanner ----------
     SCANNER_MODE: Literal["checkov", "mock", "http"] = "mock"
     SCANNER_API_URL: str | None = None
+    SCANNER_SERVICE_URL: str | None = None
     SCANNER_API_TOKEN: str | None = None
     SCANNER_TIMEOUT_SECONDS: float = 90.0
 
@@ -116,6 +117,20 @@ class Settings(BaseSettings):
     @property
     def is_sqlite(self) -> bool:
         return self.DATABASE_URL.startswith("sqlite")
+
+    @property
+    def resolved_scanner_url(self) -> str | None:
+        """Return the effective scanner endpoint URL.
+
+        Prefers explicit SCANNER_API_URL, then falls back to Vercel internal
+        service binding SCANNER_SERVICE_URL (appending /scan).
+        """
+        if self.SCANNER_API_URL and self.SCANNER_API_URL.strip():
+            return self.SCANNER_API_URL.strip()
+        if self.SCANNER_SERVICE_URL and self.SCANNER_SERVICE_URL.strip():
+            base = self.SCANNER_SERVICE_URL.strip().rstrip("/")
+            return f"{base}/scan"
+        return None
 
 
 @lru_cache
