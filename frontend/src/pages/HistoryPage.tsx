@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { FolderClock } from 'lucide-react';
 import { ApiError, deleteScan, getScans, getStats } from '../api/client';
 import type { ScanListResponse, ScanSummary, StatsResponse } from '../types/api';
 import { formatDateTime, relativeTime, severityStyle } from '../lib/severity';
 import { TrendChart } from '../components/TrendChart';
-import { SeverityBadge } from '../components/SeverityBadge';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/States';
 
 const PAGE_SIZE = 8;
@@ -145,7 +145,7 @@ export function HistoryPage() {
         <EmptyState
           title="No scans yet"
           description="Upload your first Terraform or Kubernetes file to start building a history and a risk trend."
-          icon="🗂️"
+          icon={<FolderClock className="h-7 w-7 text-zinc-400" />}
           action={
             <Link to="/" className="btn-primary mt-2 text-xs">
               Upload files
@@ -187,10 +187,16 @@ export function HistoryPage() {
                     <td className="px-4 py-3 text-xs text-zinc-400">{scan.file_count}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex items-center gap-1">
-                        {scan.critical_count > 0 && <SeverityBadge severity="CRITICAL" />}
-                        {scan.high_count > 0 && <SeverityBadge severity="HIGH" />}
-                        {scan.medium_count > 0 && <SeverityBadge severity="MEDIUM" />}
-                        {scan.low_count > 0 && <SeverityBadge severity="LOW" />}
+                        {(['critical', 'high', 'medium', 'low'] as const).map((level) => {
+                          const count = scan[`${level}_count`];
+                          if (!count) return null;
+                          const style = severityStyle(level);
+                          return (
+                            <span key={level} className={`chip border ${style.bg} ${style.text} ${style.border}`}>
+                              {count} {style.label}
+                            </span>
+                          );
+                        })}
                         {scan.total_findings === 0 && (
                           <span className="chip border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
                             clean

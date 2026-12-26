@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ShieldCheck, TriangleAlert } from 'lucide-react';
 
 /** Shared loading / empty / error states so every page behaves consistently. */
 
@@ -27,12 +28,12 @@ export function EmptyState({
   title,
   description,
   action,
-  icon = '🛡️',
+  icon = <ShieldCheck className="h-7 w-7 text-zinc-400" />,
 }: {
   title: string;
   description: string;
   action?: ReactNode;
-  icon?: string;
+  icon?: ReactNode;
 }) {
   return (
     <div className="panel flex flex-col items-center gap-3 px-6 py-14 text-center">
@@ -59,7 +60,7 @@ export function ErrorState({
     <div className="panel border-rose-500/30 p-6">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 text-xl text-rose-400" aria-hidden="true">
-          ⚠
+          <TriangleAlert className="h-5 w-5" />
         </span>
         <div className="flex-1">
           <h3 className="text-sm font-semibold text-rose-300">{title}</h3>

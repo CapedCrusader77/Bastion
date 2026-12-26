@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { KeyRound, ShieldCheck } from 'lucide-react';
+import { KeyRound, Plus, ShieldCheck } from 'lucide-react';
 import { ApiError, getHealth, uploadScan } from '../api/client';
+import { fileTypeFromName } from '../components/FileTypeBadge';
 import { UploadDropzone, type PendingFile } from '../components/UploadDropzone';
 import { ErrorState } from '../components/States';
 import { ShimmerButton } from '../components/magic/ShimmerButton';
 import { maskApiKey, openApiKeyModal, useApiKey } from '../lib/apiKey';
 import type { HealthResponse } from '../types/api';
+import sampleTerraform from '../../../sample_files/insecure_terraform.tf?raw';
+import sampleKubernetes from '../../../sample_files/insecure_kubernetes.yaml?raw';
 
 const SAMPLE_FILES = [
-  { href: 'insecure_terraform.tf', label: 'insecure_terraform.tf', note: 'public S3 · open SG · unencrypted RDS' },
-  { href: 'insecure_kubernetes.yaml', label: 'insecure_kubernetes.yaml', note: 'privileged · runAsRoot · hostPath' },
+  { name: 'insecure_terraform.tf', content: sampleTerraform, note: 'public S3 · open SG · unencrypted RDS' },
+  { name: 'insecure_kubernetes.yaml', content: sampleKubernetes, note: 'privileged · runAsRoot · hostPath' },
 ];
 
 export function UploadPage() {
@@ -27,6 +30,12 @@ export function UploadPage() {
   useEffect(() => {
     getHealth().then(setHealth).catch(() => setHealthError(true));
   }, []);
+
+  function addSample(name: string, content: string) {
+    if (files.some((entry) => entry.file.name === name)) return;
+    const file = new File([content], name);
+    setFiles((current) => [...current, { id: name, file, fileType: fileTypeFromName(name) }]);
+  }
 
   async function handleScan() {
     if (files.length === 0) return;
@@ -170,20 +179,25 @@ export function UploadPage() {
       <section className="panel p-5">
         <h2 className="text-sm font-semibold text-white">Don&apos;t have a file handy?</h2>
         <p className="mt-1 text-xs text-zinc-500">
-          The repository ships intentionally vulnerable examples in{' '}
-          <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-[11px] text-zinc-300">
-            sample_files/
-          </code>
-          . Drag them in to see the full flow.
+          Add an intentionally vulnerable example to see the full flow.
         </p>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {SAMPLE_FILES.map((sample) => (
-            <li
-              key={sample.href}
-              className="rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-2"
-            >
-              <p className="font-mono text-[11px] text-zinc-300">{sample.label}</p>
-              <p className="text-[11px] text-zinc-500">{sample.note}</p>
+            <li key={sample.name}>
+              <button
+                type="button"
+                onClick={() => addSample(sample.name, sample.content)}
+                disabled={scanning || files.some((entry) => entry.file.name === sample.name)}
+                className="flex h-full w-full items-start justify-between gap-2 rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-left transition hover:border-white/25 disabled:cursor-default disabled:opacity-50"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-mono text-[11px] text-zinc-300">
+                    {sample.name}
+                  </span>
+                  <span className="block text-[11px] text-zinc-500">{sample.note}</span>
+                </span>
+                <Plus className="h-3.5 w-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
+              </button>
             </li>
           ))}
         </ul>
