@@ -1,6 +1,8 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { KeyRound, MessageSquare, ShieldCheck } from 'lucide-react';
+import { LoadingSkeleton } from './States';
 import { ApiKeyModal } from './ApiKeyModal';
 import { ChatSidebar } from './ChatSidebar';
 import { GridBackground } from './magic/GridBackground';
@@ -117,7 +119,9 @@ export function Layout() {
         transition={{ duration: 0.25 }}
         className="relative mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6"
       >
-        <Outlet />
+        <Suspense fallback={<LoadingSkeleton rows={5} />}>
+          <Outlet />
+        </Suspense>
       </motion.main>
 
       <footer className="relative z-10 border-t border-white/[0.06] px-4 py-4 text-center text-[11px] text-zinc-600 sm:px-6">

@@ -9,7 +9,7 @@ Static security scanner, automated risk assessment, and deterministic remediatio
 [![Pydantic](https://img.shields.io/badge/Pydantic-v2-crimson)](https://docs.pydantic.dev/)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 
-Bastion analyzes Infrastructure-as-Code (IaC) configurations before deployment. It combines an air-gapped static analysis engine with automated risk explanation and code remediation. The platform accepts Terraform (`.tf`, `.tfvars`) and Kubernetes (`.yaml`, `.yml`) source files, identifies security misconfigurations against CIS and NIST standards, generates plain-language attack vectors, synthesizes deterministic before/after code diffs, and exports audit-ready reports.
+Bastion analyzes Infrastructure-as-Code (IaC) configurations before deployment. It combines an air-gapped static analysis engine with automated risk explanation and code remediation. The platform accepts Terraform (`.tf`) and Kubernetes (`.yaml`, `.yml`) source files, identifies security misconfigurations against CIS and NIST standards, generates plain-language attack vectors, synthesizes deterministic before/after code diffs, and exports audit-ready reports.
 
 ---
 
@@ -89,7 +89,7 @@ Bastion performs static structural parsing of the HCL grammar without external c
 
 | Capability | Specification |
 | :--- | :--- |
-| **Supported Frameworks** | Terraform (`.tf`, `.tfvars`), Kubernetes Manifests (`.yaml`, `.yml`) |
+| **Supported Frameworks** | Terraform (`.tf`; `.tfvars` in the standalone scanner only), Kubernetes Manifests (`.yaml`, `.yml`) |
 | **Compliance Benchmarks** | CIS Amazon Web Services, CIS Kubernetes, PCI-DSS v4.0, SOC 2, NIST SP 800-53 |
 | **Scanner Engine** | Checkov 3.4 static analysis with native AST parser pre-validation |
 | **Execution Isolation** | Ephemeral directories (`tempfile.mkdtemp`), `shell=False`, guaranteed cleanup |
@@ -218,7 +218,7 @@ docker compose up --build
 | Attack Surface | Safeguard |
 | :--- | :--- |
 | **Path Traversal** | Filenames are sanitized via regular expressions. Traversal sequences (`../`, `..\`) and null bytes are rejected at the boundary. |
-| **Resource Exhaustion** | Upload sizes are bounded (5 MB per file, 12 MB per request). Subprocesses enforce a 90-second termination limit. |
+| **Resource Exhaustion** | Upload sizes are bounded (2 MB per file and 12 MB per request; the standalone scanner allows 5 MB per file). Subprocesses enforce a 90-second termination limit. |
 | **Code Injection** | Uploaded code is evaluated purely via static AST parsing. `terraform apply`, `terraform init`, and `kubectl apply` are strictly prohibited. |
 | **Data Isolation** | File execution takes place in transient directories (`tempfile.mkdtemp`) with guaranteed cleanup. Host path prefixes are stripped from outputs. |
 | **Air-Gap Enforcement** | The scanner operates with `BC_SKIP_MAPPING=true` and `--skip-download` to block unauthorized external network connections during scans. |

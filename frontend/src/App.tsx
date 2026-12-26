@@ -1,9 +1,16 @@
+import { lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { UploadPage } from './pages/UploadPage';
-import { ResultsPage } from './pages/ResultsPage';
-import { HistoryPage } from './pages/HistoryPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+// Loaded on demand: these two pull in the charting library.
+const ResultsPage = lazy(() =>
+  import('./pages/ResultsPage').then((module) => ({ default: module.ResultsPage })),
+);
+const HistoryPage = lazy(() =>
+  import('./pages/HistoryPage').then((module) => ({ default: module.HistoryPage })),
+);
 
 export default function App() {
   return (
