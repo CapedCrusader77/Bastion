@@ -7,6 +7,7 @@ of objects matching ``ScannerFinding``.
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
 from typing import Any
 
 import httpx
@@ -15,9 +16,34 @@ from app.core.config import settings
 from app.core.errors import ScannerError
 from app.core.logging import get_logger
 from app.schemas.finding import ScannerFinding
-from app.services.scanner.base import BaseScanner, UploadedFile
+from app.services.scanner.base import BaseScanner, UploadedFile, fallback_used
+from app.services.scanner.checkov import CheckovScanner
+from app.services.scanner.mock import MockScanner
 
 logger = get_logger(__name__)
+
+
+def _adapt(item: Any, originals: dict[str, UploadedFile]) -> Any:
+    """Translate one finding from the scanner service into the contract's terms.
+
+    Missing required fields are left missing, so validation still rejects them.
+    """
+    if not isinstance(item, dict):
+        return item
+    adapted = dict(item)
+    source = originals.get(adapted.get("file_name"))
+    if source is not None:
+        adapted["file_name"] = source.name
+    # Checkov reports no severity when run offline; the service sends UNKNOWN.
+    if str(adapted.get("severity", "")).upper() == "UNKNOWN":
+        adapted["severity"] = CheckovScanner._resolve_severity(str(adapted.get("rule_id")), None)
+    start, end = adapted.get("line_start"), adapted.get("line_end")
+    if source is not None and not adapted.get("code_snippet"):
+        if isinstance(start, int) and isinstance(end, int):
+            adapted["code_snippet"] = CheckovScanner._extract_code_snippet(
+                source.content.splitlines(), start, end
+            )
+    return adapted
 
 
 class HttpScanner(BaseScanner):
@@ -47,8 +73,15 @@ class HttpScanner(BaseScanner):
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
 
+        # The service rewrites characters such as spaces in file names, and findings
+        # for unrecognised names are discarded. Send plain names and map them back.
+        originals = {
+            f"upload-{index}{PurePosixPath(file.name).suffix.lower()}": file
+            for index, file in enumerate(files)
+        }
         payload = [
-            ("files", (file.name, file.content.encode("utf-8"), "text/plain")) for file in files
+            ("files", (name, file.content.encode("utf-8"), "text/plain"))
+            for name, file in originals.items()
         ]
 
         try:
@@ -59,16 +92,14 @@ class HttpScanner(BaseScanner):
                 "scanner_http_transport_error, falling back to heuristic scanner",
                 extra={"fields": {"error": str(exc)}},
             )
-            from app.services.scanner.mock import MockScanner
-            return await MockScanner()._scan(files)
+            return await self._fallback(files)
 
         if response.status_code >= 400:
             logger.warning(
                 "scanner_http_error, falling back to heuristic scanner",
                 extra={"fields": {"status": response.status_code, "body": response.text[:500]}},
             )
-            from app.services.scanner.mock import MockScanner
-            return await MockScanner()._scan(files)
+            return await self._fallback(files)
 
         try:
             body: Any = response.json()
@@ -82,10 +113,15 @@ class HttpScanner(BaseScanner):
         parsed: list[ScannerFinding] = []
         for index, item in enumerate(raw_findings):
             try:
-                parsed.append(ScannerFinding.model_validate(item))
+                parsed.append(ScannerFinding.model_validate(_adapt(item, originals)))
             except Exception as exc:  # noqa: BLE001 - reported as a contract violation
                 raise ScannerError(
                     "Scanner returned a finding that does not match the contract.",
                     details={"index": index},
                 ) from exc
         return parsed
+
+    async def _fallback(self, files: list[UploadedFile]) -> list[ScannerFinding]:
+        """Use the built-in heuristics, and record that this happened."""
+        fallback_used.set(True)
+        return await MockScanner()._scan(files)

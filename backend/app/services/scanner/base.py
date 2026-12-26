@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from app.core.errors import ScannerError
@@ -18,6 +19,10 @@ from app.schemas.finding import ScannerFinding
 
 TERRAFORM_EXTENSIONS = {".tf"}
 KUBERNETES_EXTENSIONS = {".yaml", ".yml"}
+
+# True when the last scan in this request used a weaker stand-in engine.
+# A context variable, because scanner instances are shared between requests.
+fallback_used: ContextVar[bool] = ContextVar("scanner_fallback_used", default=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +60,7 @@ class BaseScanner(ABC):
         """Public entry point: runs the implementation and sanitises its output."""
         if not files:
             raise ScannerError("No files supplied to the scanner.", status_code=400)
+        fallback_used.set(False)
         findings = await self._scan(files)
         return self._normalise(findings, files)
 

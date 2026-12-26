@@ -15,6 +15,7 @@ from app.models.scan import Finding, Scan
 from app.schemas.scan import SeverityBreakdown
 from app.services.llm.enricher import EnrichmentService
 from app.services.scanner import UploadedFile, get_scanner
+from app.services.scanner.base import fallback_used
 
 logger = get_logger(__name__)
 
@@ -86,6 +87,8 @@ async def run_scan(
 
     try:
         raw_findings = await scanner.scan(files)
+        if fallback_used.get():
+            scan.scanner_mode = "fallback"
         # A per-request UI key must actually be used: skip the persisted
         # explanation cache (which may hold old fallback text) so every finding
         # in this scan goes to the user's Gemini key. In-scan dedup still applies.

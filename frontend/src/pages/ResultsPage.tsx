@@ -116,6 +116,16 @@ export function ResultsPage() {
         </div>
       </header>
 
+      {scan.scanner_mode === 'fallback' && (
+        <p
+          role="alert"
+          className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-300"
+        >
+          The Checkov scanner service could not be used, so these results come from the built-in
+          checks, which cover fewer rules. Scan again later for a full result.
+        </p>
+      )}
+
       {scan.status === 'failed' && scan.error_message && (
         <ErrorState title="This scan failed" message={scan.error_message} onRetry={load} />
       )}

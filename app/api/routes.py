@@ -12,7 +12,7 @@ from app.core.exceptions import (
 )
 from app.core.storage import scan_storage
 from app.models.request import FrameworkType, ScanOptions, SeverityLevel
-from app.models.response import HealthResponse, RulesResponse, ScanResponse
+from app.models.response import HealthResponse, RulesResponse, ScanResponse, ScanSummary
 from app.scanner.engine import CheckovScannerEngine
 from app.scanner.rules import get_rules_catalog, get_scanner_version
 from app.validators.file_validator import validate_file_content
