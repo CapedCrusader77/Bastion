@@ -34,7 +34,6 @@ export function TrendChart({ trend, height = 300 }: Props) {
         className="flex flex-col items-center justify-center gap-2 text-center text-sm text-zinc-500"
         style={{ height }}
       >
-        <span className="text-2xl">📈</span>
         Run a scan to start building the trend.
       </div>
     );

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { Finding, Severity } from '../types/api';
-import { severityRank } from '../lib/severity';
+import { SEVERITY_ORDER, severityRank, severityStyle } from '../lib/severity';
 import { SeverityBadge } from './SeverityBadge';
 import { FileTypeBadge } from './FileTypeBadge';
+import { CheckCircle2 } from 'lucide-react';
 import { EmptyState } from './States';
 
 type SortKey = 'severity' | 'file' | 'rule';
@@ -56,7 +57,7 @@ export function FindingsTable({ findings, selectedId, onSelect }: Props) {
   if (findings.length === 0) {
     return (
       <EmptyState
-        icon="✅"
+        icon={<CheckCircle2 className="h-7 w-7 text-emerald-400" />}
         title="No vulnerabilities found"
         description="The scanner did not report any issues for these files. Re-run the scan after your next infrastructure change."
       />
@@ -65,6 +66,33 @@ export function FindingsTable({ findings, selectedId, onSelect }: Props) {
 
   return (
     <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by severity">
+        {(['ALL', ...SEVERITY_ORDER] as const).map((option) => {
+          const count =
+            option === 'ALL' ? findings.length : findings.filter((f) => f.severity === option).length;
+          if (count === 0) return null;
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={severityFilter === option}
+              onClick={() => setSeverityFilter(option)}
+              className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition ${
+                severityFilter === option
+                  ? 'border-white/25 bg-white/[0.1] text-white'
+                  : 'border-white/10 text-zinc-400 hover:border-white/25 hover:text-white'
+              }`}
+            >
+              {option !== 'ALL' && (
+                <span className={`h-1.5 w-1.5 rounded-full ${severityStyle(option).dot}`} />
+              )}
+              {option === 'ALL' ? 'All' : severityStyle(option).label}
+              <span className="font-mono tabular-nums text-zinc-500">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
@@ -74,20 +102,6 @@ export function FindingsTable({ findings, selectedId, onSelect }: Props) {
           className="min-w-[200px] flex-1 rounded-md border border-white/10 bg-ink-950 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-white/25 focus:outline-none"
           aria-label="Search findings"
         />
-
-        <select
-          value={severityFilter}
-          onChange={(event) => setSeverityFilter(event.target.value as Severity | 'ALL')}
-          className="rounded-md border border-white/10 bg-ink-950 px-3 py-2 text-sm text-zinc-200 focus:border-white/25 focus:outline-none"
-          aria-label="Filter by severity"
-        >
-          <option value="ALL">All severities</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-          <option value="INFO">Info</option>
-        </select>
 
         <select
           value={fileFilter}
@@ -145,7 +159,12 @@ export function FindingsTable({ findings, selectedId, onSelect }: Props) {
                     <SeverityBadge severity={finding.severity} />
                   </td>
                   <td className="max-w-[380px] px-4 py-3">
-                    <p className="truncate font-medium text-zinc-200">{finding.title}</p>
+                    <button
+                      type="button"
+                      className="block max-w-full truncate text-left font-medium text-zinc-200"
+                    >
+                      {finding.title}
+                    </button>
                     <p className="truncate text-[11px] text-zinc-500">
                       {finding.resource || 'resource not reported'}
                     </p>
