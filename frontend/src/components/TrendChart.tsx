@@ -8,7 +8,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { TrendPoint } from '../types/api';
-import { SEVERITY_ORDER, severityStyle } from '../lib/severity';
+import { SEVERITY_ORDER, parseDate, severityStyle } from '../lib/severity';
 
 interface Props {
   trend: TrendPoint[];
@@ -20,7 +20,7 @@ export function TrendChart({ trend, height = 300 }: Props) {
   const data = trend.map((point) => ({
     ...point,
     name: `#${point.scan_id}`,
-    when: new Date(point.created_at).toLocaleString(undefined, {
+    when: parseDate(point.created_at).toLocaleString(undefined, {
       month: 'short',
       day: '2-digit',
       hour: '2-digit',
