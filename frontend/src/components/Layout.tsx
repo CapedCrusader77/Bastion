@@ -115,7 +115,7 @@ export function Layout() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6"
+        className="relative mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6"
       >
         <Outlet />
       </motion.main>

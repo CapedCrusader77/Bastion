@@ -64,9 +64,15 @@ export function severityRank(severity: Severity | string): number {
   return index === -1 ? 99 : index;
 }
 
+/** SQLite drops the zone from stored UTC timestamps; read those as UTC, not local time. */
+export function parseDate(isoString: string): Date {
+  const zoned = /(Z|[+-]\d{2}:?\d{2})$/.test(isoString);
+  return new Date(zoned ? isoString : `${isoString}Z`);
+}
+
 export function formatDateTime(isoString: string): string {
   try {
-    const date = new Date(isoString);
+    const date = parseDate(isoString);
     if (isNaN(date.getTime())) return isoString;
     return new Intl.DateTimeFormat('en-US', {
       month: 'short',
@@ -83,7 +89,7 @@ export function formatDateTime(isoString: string): string {
 
 export function relativeTime(isoString: string): string {
   try {
-    const date = new Date(isoString);
+    const date = parseDate(isoString);
     if (isNaN(date.getTime())) return isoString;
     const now = Date.now();
     const diffMs = now - date.getTime();
